@@ -1,0 +1,24 @@
+# Python 3.11-3.13 (3.12 recommended; 3.14 does NOT work with Spark 3.5), Java 17.
+# Versions below are the ones the pipeline was tested with.
+# setuptools provides the `distutils` module that pyspark.ml still imports (removed from Python 3.12+)
+setuptools>=70
+pyspark==3.5.3
+mlflow==3.18.0
+pandas==3.0.5
+numpy==2.5.3
+pyarrow==26.0.1
+geopandas==1.2.0
+shapely==2.2.0
+pyproj==3.8.0
+holidays==0.109
+requests==2.34.2
+pyyaml==6.0.3
+fastapi==0.165.0
+pydantic==2.13.5
+uvicorn==0.54.0
+streamlit==1.67.0
+plotly==7.2.0
+pydeck==0.9.3
+# tests
+pytest==9.1.1
+httpx==0.29.0
