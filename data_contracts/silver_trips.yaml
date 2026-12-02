@@ -1,0 +1,17 @@
+# Silver layer: one row per cleaned trip, all services in one schema
+table: data/silver/trips
+partitioned_by: [service, year, month]
+columns:
+  - {name: service,       type: string,    nullable: false, allowed: [yellow, green, fhvhv]}
+  - {name: pickup_ts,     type: timestamp, nullable: false, note: NYC local wall-clock time}
+  - {name: dropoff_ts,    type: timestamp, nullable: false}
+  - {name: pu_zone,       type: int,       nullable: false, min: 1, max: 263}
+  - {name: do_zone,       type: int}
+  - {name: trip_distance, type: double,    nullable: false, min_exclusive: 0, max: 200, unit: miles}
+  - {name: duration_min,  type: double,    nullable: false, min: 1, max: 300}
+  - {name: fare,          type: double,    min: 0, max: 1000, note: fare_amount (taxi) / base_passenger_fare (HVFHV)}
+  - {name: passengers,    type: double,    min: 0, max: 9, note: null for HVFHV}
+rules:
+  - pickup month equals the month of the source file
+  - exact duplicate rows removed
+  - removed-row counts per rule are written to reports/silver_quality.csv
