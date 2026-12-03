@@ -1,0 +1,26 @@
+# Gold layer: modelling table, one row per (service, pickup zone, hour), zero-pickup hours included
+table: data/gold/demand
+partitioned_by: [service, year_p, month_p]
+primary_key: [service, pu_zone, hour_ts]
+columns:
+  - {name: service,                   nullable: false}
+  - {name: pu_zone,                   nullable: false, min: 1}
+  - {name: hour_ts,                   nullable: false}
+  - {name: pickup_count,              nullable: false, min: 0, note: target}
+  - {name: borough,                   nullable: false}
+  - {name: hour,                      nullable: false, min: 0}
+  - {name: day_of_week,               nullable: false, min: 1, note: 1 = Monday}
+  - {name: is_holiday,                nullable: false, min: 0}
+  - {name: lag_24h,                   nullable: false, min: 0}
+  - {name: lag_168h,                  nullable: false, min: 0}
+  - {name: same_hour_4w_mean,         nullable: false, min: 0, note: expected level used by the disruption analysis}
+  - {name: rolling_24h_mean,          nullable: false, min: 0}
+  - {name: temperature,               nullable: true}
+  - {name: is_raining,                nullable: true, min: 0}
+  - {name: event_count,               nullable: false, min: 0}
+  - {name: closure_count,             nullable: false, min: 0}
+  - {name: neighbor_closure_count,    nullable: false, min: 0}
+checks:
+  - key is unique (pipeline fails otherwise)
+  - weather joined for >= 99% of rows (warning)
+  - results in reports/gold_quality.json
