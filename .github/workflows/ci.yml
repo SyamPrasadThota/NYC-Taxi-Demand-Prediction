@@ -1,0 +1,25 @@
+name: CI
+on:
+  push: {branches: [main]}
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -r requirements.txt
+      - name: Unit tests
+        run: python -m pytest -q -m "not integration"
+      - name: End-to-end pipeline on synthetic data
+        env: {SPARK_DRIVER_MEMORY: 4g, SPARK_ARROW: "true"}
+        run: |
+          python scripts/make_synthetic_data.py --zones 18 --months 2025-01,2025-04 --services yellow,green,fhvhv
+          scripts/run_pipeline.sh config/synthetic.env
+      - name: Integration tests (gold table, API)
+        run: set -a && . ./config/synthetic.env && set +a && python -m pytest -q -m integration
