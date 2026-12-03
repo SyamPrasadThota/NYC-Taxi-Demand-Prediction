@@ -43,10 +43,26 @@ races and "special events" count as *major*. Check `reports/event_types.csv` and
 ## 5. Street Construction Permits (2022 – Present) (tqtj-sjs8)
 
 https://data.cityofnewyork.us/d/tqtj-sjs8 — ~4 M rows. Fields used: permit number, permit type,
-issued work start/end dates, borough, streets, WKT geometry. Permits whose type matches
-`CLOSURE_PERMIT_REGEX` (default `ROADWAY|CLOSURE|STREET OPENING`, excluding sidewalk/canopy work) and
-that last ≤ 30 days are placed in a taxi zone and expanded to **zone × day**.
-**Check `reports/permit_types.csv` after the first run** and tune the regex to the real type names.
+issued work start/end dates, borough, streets, WKT geometry.
+
+**Which permits count as road closures.** The real permit types (`reports/permit_types.csv`) showed that a
+broad pattern (`ROADWAY|CLOSURE|STREET OPENING`) mostly matched *"OCCUPANCY OF ROADWAY AS STIPULATED"*
+(137k permits: equipment or materials in a lane). With it, 54.6% of all zone-days had a "closure", leaving no
+normal days to compare with. The project therefore uses only **"DOT USE ONLY-FULL ROADWAY CLOSURE APPL'S"**
+(`CLOSURE_PERMIT_REGEX="FULL ROADWAY CLOSURE"`): 14,030 permits, of which 8,930 last ≤ 30 days and could be
+placed in a taxi zone (Jan 2022 – Jul 2025). Permits are expanded to **zone × day**.
+
+**Locations stop in July 2025.** From mid-July 2025 both location fields (`wkt`, `locationgeometry`) are empty:
+
+| 2025 | Jan–Jun | Jul | Aug | Sep–Dec |
+|---|---|---|---|---|
+| permits with a location | ~99.9% | 38% | ~0% | 0% |
+
+Permits are still published (with street names only), but can no longer be placed in zones. So the closure
+analysis is limited to dates up to `CLOSURE_DATA_END=2025-07-10`, the test period (Oct–Dec 2025) has no
+closure information, and live mode reports that current permits have no locations instead of showing zero.
+Future work: match street names (borough + on/from/to street) to zones using the 2022–2025 permits that
+have both.
 
 Not used: *Street Closures due to Construction Activities by Intersection* (478a-yykk) — it holds only
 currently active closures (~1,200 rows), so it has no 2022–2025 history.
@@ -71,6 +87,10 @@ analysis reports each holiday separately so you can see which ones actually chan
 The same event-type and permit-type filters as training are applied (`processing/external.py`).
 
 ## Known limitations (write these in the report)
+
+* Permit locations are missing from July 2025, so road closures cover Jan 2022 – Jul 2025 only.
+* Taxi zones are large (often ~1 sq mi): a closed block can be avoided by walking within the same zone,
+  which daily zone totals cannot see.
 
 * One weather station (Central Park) for the whole city.
 * Observed weather is used; a real day-ahead system would use a forecast.

@@ -142,9 +142,9 @@ def make_permits(days: pd.DatetimeIndex, zones, out: Path, rng) -> pd.DataFrame:
     z4326 = zones.to_crs("EPSG:4326")
     recs = []
     pid = 1
-    road_types = ["OCCUPANCY OF ROADWAY AS STIPULATED", "STREET OPENING - ROADWAY",
-                  "TEMPORARY ROADWAY CLOSURE"]
-    other_types = ["SIDEWALK CONSTRUCTION", "PLACE MATERIAL ON SIDEWALK", "INSTALL CANOPY"]
+    road_types = ["DOT USE ONLY-FULL ROADWAY CLOSURE APPL'S"]          # the real full-closure permit type
+    # not closures (must be filtered out): the lane-occupancy type is very common in the real data
+    other_types = ["OCCUPANCY OF ROADWAY AS STIPULATED", "SIDEWALK CONSTRUCTION", "PLACE MATERIAL ON SIDEWALK"]
     for zrow, zrow4326 in zip(zones.itertuples(), z4326.itertuples()):
         minx, miny, maxx, maxy = zrow4326.geometry.bounds
         rate = rng.uniform(0.02, 0.12)                  # new road closures per zone-day
@@ -154,7 +154,7 @@ def make_permits(days: pd.DatetimeIndex, zones, out: Path, rng) -> pd.DataFrame:
                 recs.append((pid, rng.choice(road_types), d, d + pd.Timedelta(days=dur - 1), zrow.borough,
                              minx, miny, maxx, maxy))
                 pid += 1
-            for _ in range(rng.poisson(0.15)):          # non-road permits (should be filtered out)
+            for _ in range(rng.poisson(0.6)):           # non-closure permits (should be filtered out)
                 recs.append((pid, rng.choice(other_types), d, d + pd.Timedelta(days=int(rng.integers(1, 20))),
                              zrow.borough, minx, miny, maxx, maxy))
                 pid += 1
@@ -181,7 +181,7 @@ def closure_counts(permits: pd.DataFrame, zones, days, nb):
     import geopandas as gpd
     from shapely import wkt as swkt
 
-    road = permits[permits["permittypedesc"].str.contains("ROADWAY")].copy()
+    road = permits[permits["permittypedesc"].str.contains("FULL ROADWAY CLOSURE")].copy()
     dur = (pd.to_datetime(road["issuedworkenddate"]) - pd.to_datetime(road["issuedworkstartdate"])).dt.days + 1
     road = road[dur <= CFG.max_closure_days]
     g = gpd.GeoDataFrame(road, geometry=[swkt.loads(w).centroid for w in road["wkt"]], crs="EPSG:4326")
@@ -316,8 +316,12 @@ def main():
     first, last = a.months.split(",")
     months = month_range(first, last)
     out = CFG.bronze
-    if out.exists():
-        shutil.rmtree(out)
+    # new raw data -> every derived layer is stale. Remove them, including the cleaning checkpoint
+    # (reports/silver_quality.csv), which would otherwise make the cleaning step skip "already done" months.
+    for stale in (out, CFG.silver, CFG.gold, CFG.marts, CFG.ref):
+        if stale.exists():
+            shutil.rmtree(stale)
+    (CFG.reports_dir / "silver_quality.csv").unlink(missing_ok=True)
     out.mkdir(parents=True)
     (CFG.data_dir / "SYNTHETIC").write_text("This data directory contains SYNTHETIC data.\n")
 
